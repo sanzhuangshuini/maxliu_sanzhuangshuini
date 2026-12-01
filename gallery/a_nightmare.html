@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>A Nightmare</title>
+    <title>a_nightmare</title>
     <meta name="description"
         content="A Nightmare: a multisensory VR experience about a nightmare. A spin-off of the game Never Been Easier." />
 
@@ -88,38 +88,36 @@
             pointer-events: none;
         }
 
-        /* ---------- 声音：只是一行字。第一屏是一个问句，滚走之后缩成左下角一小行 ---------- */
+        /* ---------- 声音：一个简单的毛玻璃小按钮，没有边框。第一屏在引语下面，滚走之后缩到左下角 ---------- */
         #soundBtn {
             position: fixed;
             z-index: 50;
             margin: 0;
-            padding: 0;
+            padding: .75em 1.6em;
             border: 0;
-            background: none;
+            border-radius: 0;
+            background: rgba(11, 14, 17, .34);
+            -webkit-backdrop-filter: blur(14px) saturate(1.15);
+            backdrop-filter: blur(14px) saturate(1.15);
             color: var(--mint);
             font-family: var(--sans);
-            text-decoration: underline;
-            text-underline-offset: .22em;
-            text-decoration-thickness: 1px;
-            text-shadow: 0 0 4px rgba(11, 14, 17, .9), 0 0 16px rgba(11, 14, 17, .8);
+            line-height: 1;
+            white-space: nowrap;
             cursor: pointer;
+            transition: background-color .3s ease;
         }
 
         #soundBtn:hover,
         #soundBtn:focus-visible {
-            color: var(--red);
+            background: rgba(11, 14, 17, .55);
             outline: none;
-        }
-
-        #soundBtn {
-            transition: color .25s ease;
         }
 
         #soundBtn.invite {
             left: 50%;
             top: 71vh;
             transform: translateX(-50%);
-            font-size: 1.35vw;
+            font-size: 1vw;
             animation: fadeIn 1.2s ease 1s backwards;
         }
 
@@ -131,8 +129,9 @@
 
         #soundBtn.mini {
             left: 2vw;
-            top: 95.5vh;
-            font-size: 13px;
+            top: 94vh;
+            font-size: 12px;
+            padding: .7em 1.4em;
         }
 
         /* ---------- 滚动舞台：每章一个粘住的整屏 ---------- */
@@ -369,9 +368,13 @@
             bottom: 13vh;
             width: 400vw;
             height: 1.1vh;
-            background: var(--red);
+            /* 毛玻璃红轨：半透明的红 + 背景模糊，透出后面的网点画面 */
+            background: rgba(215, 41, 32, .85);
+            -webkit-backdrop-filter: blur(10px) saturate(1.3);
+            backdrop-filter: blur(10px) saturate(1.3);
         }
 
+        /* 枕木：同样的毛玻璃，用遮罩裁成一根根的形状 */
         .rail::after {
             content: "";
             position: absolute;
@@ -379,7 +382,11 @@
             right: 0;
             top: 100%;
             height: 3.6vh;
-            background: repeating-linear-gradient(90deg, var(--red) 0 .55vw, transparent .55vw 3vw);
+            background: rgba(215, 41, 32, .85);
+            -webkit-backdrop-filter: blur(10px) saturate(1.3);
+            backdrop-filter: blur(10px) saturate(1.3);
+            -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 .55vw, transparent .55vw 3vw);
+            mask-image: repeating-linear-gradient(90deg, #000 0 .55vw, transparent .55vw 3vw);
         }
 
         /* ---------- 03 最高点 / 俯冲 ---------- */
@@ -486,29 +493,36 @@
         }
 
         /* ---------- 04 多感官：像一张做了笔记的照片 ---------- */
+        /* 竖直方向是一列：标题 / 照片+文字 / 进度条。
+           照片区占满中间剩下的空间并在里面垂直居中，所以它到标题、到进度条的距离永远相等 */
         .sys-stage {
+            display: flex;
+            flex-direction: column;
             color: var(--mint);
-            padding: 0 4vw;
+            padding: 8vh 4vw 9vh;
         }
 
+        /* 同一行：前一句靠左，"You feel it." 靠右，和下面照片+文字的左右边缘对齐 */
         .sys-title {
-            position: absolute;
-            left: 4vw;
-            top: 9vh;
+            flex: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 2vw;
             margin: 0;
-            font-size: 5.2vw;
-            max-width: 60vw;
+            font-size: 3.4vw;
+            line-height: 1.02;
+            white-space: nowrap;
         }
 
         .sys-grid {
-            position: absolute;
-            left: 4vw;
-            right: 4vw;
-            top: 29vh;
+            flex: 1;
+            min-height: 0;
             display: grid;
             grid-template-columns: 58fr 36fr;
             gap: 4vw;
             align-items: center;
+            align-content: center;
         }
 
         .photo {
@@ -543,28 +557,38 @@
             height: 14px;
             border-radius: 50%;
             background: var(--red);
-            transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+            transition: transform .8s cubic-bezier(.34, 1.56, .64, 1);
         }
 
+        /* 悬浮出现的名称和说明：和声音按钮同一种毛玻璃（半透明深色 + 背景模糊，无边框）。
+           玻璃要放在最里层的两个盒子上（.nm 和 small），外层 .lbl 不能带模糊，否则里面的模糊会失效 */
         .pt .lbl {
             position: relative;
             display: none;
             margin-top: -5px;
-            padding: 5px 8px;
-            background: var(--night);
             white-space: nowrap;
             font: 11px/1 var(--mono);
             letter-spacing: .14em;
         }
 
+        .pt .lbl .nm,
+        .pt .lbl small {
+            padding: 5px 8px;
+            background: rgba(11, 14, 17, .34);
+            -webkit-backdrop-filter: blur(14px) saturate(1.15);
+            backdrop-filter: blur(14px) saturate(1.15);
+        }
+
+        .pt .lbl .nm {
+            display: block;
+        }
+
         .pt .lbl small {
             display: none;
             position: absolute;
-            left: -1px;
+            left: 0;
             top: 100%;
             margin-top: 6px;
-            padding: 5px 8px;
-            background: var(--night);
             font: 11px/1.4 var(--mono);
             letter-spacing: .04em;
         }
@@ -575,17 +599,29 @@
         }
 
         .pt:hover .lbl,
-        .pt:focus-visible .lbl,
+        .pt:focus-visible .lbl {
+            display: block;
+        }
+
         .pt:hover .lbl small,
         .pt:focus-visible .lbl small {
             display: block;
-            animation: pop .22s var(--ease);
+        }
+
+        .pt:hover .lbl .nm,
+        .pt:focus-visible .lbl .nm {
+            animation: pop .55s var(--ease);
+        }
+
+        .pt:hover .lbl small,
+        .pt:focus-visible .lbl small {
+            animation: pop .55s var(--ease) .08s backwards;
         }
 
         @keyframes pop {
             from {
                 opacity: 0;
-                transform: translateX(-8px);
+                transform: translateX(-10px);
             }
         }
 
@@ -629,10 +665,7 @@
 
         /* 进度条：一条细线 + 红色方块，下面是四个阶段的名字 */
         .timeline {
-            position: absolute;
-            left: 4vw;
-            right: 4vw;
-            bottom: 7vh;
+            flex: none;
             font: 12px/1 var(--mono);
             letter-spacing: .14em;
         }
@@ -941,23 +974,23 @@
     <!-- 多感官 -->
     <section id="s-system" class="pin" style="--h:420">
         <div class="stage sys-stage">
-            <h2 class="sys-title big">You feel it.</h2>
+            <h2 class="sys-title big"><span>You don't just watch it.</span><span>You feel it.</span></h2>
 
             <div class="sys-grid">
                 <div class="photo" id="photo">
                     <canvas id="setupCanvas"></canvas>
 
-                    <button class="pt c1" type="button" data-note="2" style="left:64%;top:72%">
+                    <button class="pt c1" type="button" data-note="2" style="left:71%;top:65%">
                         <i class="dot"></i>
-                        <span class="lbl">FRONT FAN<small>Full blast on the plunge.</small></span>
+                        <span class="lbl"><span class="nm">FRONT FAN</span><small>Full blast on the plunge.</small></span>
                     </button>
-                    <button class="pt c2" type="button" data-note="0" style="left:34%;top:80%">
+                    <button class="pt c2" type="button" data-note="0" style="left:33.5%;top:75%">
                         <i class="dot"></i>
-                        <span class="lbl">SUBPAC<small>Shakes with every low frequency.</small></span>
+                        <span class="lbl"><span class="nm">SUBPAC</span><small>Shakes with every low frequency.</small></span>
                     </button>
-                    <button class="pt c3" type="button" data-note="3" style="left:28%;top:70%">
+                    <button class="pt c3" type="button" data-note="3" style="left:26%;top:62.5%">
                         <i class="dot"></i>
-                        <span class="lbl">REAR FAN<small>Mid speed while you throttle.</small></span>
+                        <span class="lbl"><span class="nm">REAR FAN</span><small>Mid speed while you throttle.</small></span>
                     </button>
                 </div>
 

@@ -396,7 +396,7 @@
       var j = shaking ? sz[0] * 0.012 : 0;
       var mix = phase === 'climb' ? enter : 1;
       worldD.draw(video, video.videoWidth, video.videoHeight, {
-        zoom: 1.02, gain: lerp(0.26, 1.35, mix), lift: lerp(1.5, 0.78, mix),
+        zoom: 1.02, gain: lerp(0.26, 1.35, mix), lift: lerp(1.5, 0.78, mix), red: false,
         jx: (Math.random() - 0.5) * j, jy: (Math.random() - 0.5) * j
       });
     }
@@ -404,13 +404,15 @@
   window.requestAnimationFrame(frame);
 
   /* ================= 静态抖动图（设备照片、剧照） ================= */
-  function ditherStatic(canvas, img, targetPx, gain, lift, red, amt) {
+  function ditherStatic(canvas, img, targetPx, gain, lift, red, amt, crop) {
     var host = canvas.parentElement;
     var cw = host.clientWidth || 800;
     var ch = cw * img.naturalHeight / img.naturalWidth;
     var d = makeDitherer(canvas);
     d.resize(Math.ceil(cw / targetPx), Math.ceil(ch / targetPx));
-    d.draw(img, img.naturalWidth, img.naturalHeight, { gain: gain, lift: lift, red: red, amt: amt });
+    var o = { gain: gain, lift: lift, red: red, amt: amt };
+    if (crop) for (var k in crop) o[k] = crop[k];
+    d.draw(img, img.naturalWidth, img.naturalHeight, o);
   }
 
   function loadImage(src, cb) {
@@ -424,8 +426,10 @@
     loadImage(BASE + 'setup_02.jpg', function (im) {
       var c = $('#setupCanvas');
       // 设备照片：更细的网点 + 更轻的抖动，看得清楚
-      statics.push(function () { ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6); });
-      ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6);
+      // 取景：放大 1.25 倍，对准人和两台风扇，贴底裁掉上方空白和左边杂物
+      var crop = { zoom: 1.25, ax: 0.47, cx: 0.5, ay: 1, cy: 1 };
+      statics.push(function () { ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6, crop); });
+      ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6, crop);
     });
     $$('.still canvas').forEach(function (c) {
       loadImage(c.getAttribute('data-src'), function (im) {

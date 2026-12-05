@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>rvbbit_hole</title>
+    <meta name="description" content="RVbbit Hole: you wake up in an RV. One room, one loop, three kinds of pills." />
+
+    <style>
+        :root {
+            --bg: #0b0c07;
+            --lime: #dfe34f;
+            --pink: #f0505f;
+            --cream: #efe9cf;
+            --lilac: #c9a6e6;
+            --green: #a9cf6a;
+            --muted: #8f8c78;
+            --sans: "Helvetica", "Microsoft YaHei";
+            --mono: "Consolas", "Microsoft YaHei", monospace;
+            --ease: cubic-bezier(.2, .7, .2, 1);
+            --track: .12em;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--cream);
+            font-family: var(--sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 正常滚动的长页面；演示时不显示滚动条 */
+        html { scrollbar-width: none; }
+        html::-webkit-scrollbar { display: none; }
+        /* 致幻剂的倾斜会让画面超出屏幕一点，不要因此出现横向滚动 */
+        html { overflow-x: hidden; }
+
+        /* 统一的静态背景：UI_03_DrugScreen_Background_v03 */
+        #bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: #050604 url("../images_videos/game/rvbbit_hole/drugscreen_background.webp") center / cover no-repeat;
+            transition: opacity 1.6s var(--ease);
+        }
+        body.blackout #bg { opacity: 0; }
+        /* 昏迷：一下子全黑，没有过渡 */
+        #cut {
+            position: fixed;
+            inset: 0;
+            z-index: 35;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+        }
+        body.cut #cut { opacity: 1; }
+        body.cut #bg { transition: none; }
+
+        #deck {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 普通章节一屏高；.pin 章节更高，里面的 .stage 停在屏幕上，内容随滚动进度出现 */
+        .sec {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: clip;
+        }
+        .sec.pin { height: calc(var(--h) * 1vh); }
+        .stage {
+            position: sticky;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: clip;
+        }
+
+        /* 进入视野 / 滚到某个进度时出现的元素 */
+        [data-step],
+        [data-at] {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity .8s var(--ease), transform .8s var(--ease);
+        }
+        [data-step].in,
+        [data-at].in { opacity: 1; transform: none; }
+
+        h1, h2, h3, p { margin: 0; font-weight: 400; }
+
+        .track { letter-spacing: var(--track); }
+        .lime { color: var(--lime); }
+        .pink { color: var(--pink); }
+        .muted { color: var(--muted); }
+
+        /* 文字被药影响：兴奋剂加粗，镇静剂变淡 */
+        #deck.fx-bold .txt { font-weight: 700; }
+        #deck .fade { opacity: var(--fewer, 1); transition: opacity 1s; }
+
+        /* 可交互物品：和游戏里一样的黄色描边 */
+        .outline-hover { transition: filter .25s var(--ease), transform .4s var(--ease); }
+        .outline-hover:hover,
+        .outline-hover.hl {
+            filter: drop-shadow(3px 0 0 var(--lime)) drop-shadow(-3px 0 0 var(--lime)) drop-shadow(0 3px 0 var(--lime)) drop-shadow(0 -3px 0 var(--lime));
+        }
+
+
+        #dust {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        /* ---------- 底部的小控件 ---------- */
+        #pager {
+            position: fixed;
+            left: 3vw;
+            bottom: 3vh;
+            z-index: 40;
+            font: 12px/1 var(--mono);
+            letter-spacing: .2em;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        #soundBtn {
+            position: fixed;
+            right: 3vw;
+            bottom: 3vh;
+            z-index: 40;
+            padding: .6em 1.2em;
+            border: 0;
+            background: rgba(11, 12, 7, .4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--cream);
+            font: 12px/1 var(--mono);
+            letter-spacing: .2em;
+            cursor: pointer;
+        }
+        #soundBtn:hover { color: var(--lime); }
+
+        /* 演讲者计时器：按 T 显示 */
+        #hud {
+            position: fixed;
+            left: 3vw;
+            top: 3.2vh;
+            z-index: 60;
+            display: none;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, .7);
+            font: 13px/1.6 var(--mono);
+            color: var(--cream);
+        }
+        #hud.on { display: block; }
+        #hud .over { color: var(--pink); }
+
+        /* =========== 01 醒来 =========== */
+        .s-wake .stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* 花和标题作为一组，从屏幕正中往左挪一点（改 translate 的数值调位置） */
+        .wake-wrap {
+            position: relative;
+            translate: -6vw 0;
+            display: flex;
+            align-items: center;
+            gap: 3vw;
+        }
+        .flower {
+            width: 22vw;
+            filter: blur(1.5px);
+            animation: spin 60s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .wake-title {
+            font-size: 6.4vw;
+            line-height: 1;
+            color: var(--lime);
+        }
+        /* 标题下面的一行说明：绝对定位，不影响花和标题的居中 */
+        .wake-genre {
+            position: absolute;
+            left: calc(22vw + 3vw);
+            top: calc(50% + 4.6vw);
+            font: 1.1vw/1 var(--mono);
+            letter-spacing: .18em;
+            color: var(--cream);
+            white-space: nowrap;
+        }
+        .wake-first {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2vw;
+            transition: opacity .8s var(--ease);
+        }
+        .s-wake.revealed .wake-first { opacity: 0; }
+        .s-wake.revealed .scroll-hint { opacity: 0; }
+        .scroll-hint { transition: opacity .6s; }
+
+        /* =========== 02 房间：跟着鼠标轻轻晃，热点悬停出注释 =========== */
+        /* 图铺满整屏（像 cover），--e 是入画进度：从近处、透明、上缘羽化，慢慢拉远到位 */
+        .room-wrap {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100vw, 139.86vh);
+            height: max(100vh, 71.5vw);
+            translate: -50% -50%;
+            transform:
+                translate(calc(var(--p, 0) * 2vw + var(--mx, 0) * -1.4vw), calc(var(--p, 0) * -2vh + var(--my, 0) * -1.6vh))
+                scale(calc(1.06 + (1 - var(--e, 1)) * .22 + var(--p, 0) * .06));
+            opacity: calc(var(--e, 1) * (1 - var(--x, 0)));
+        }
+        /* 羽化加在这一屏上：入画时上缘渐隐（--e），出画时下缘渐隐（--x），停稳时没有羽化 */
+        .s-room .stage {
+            --feather: linear-gradient(to bottom,
+                transparent 0,
+                #000 calc((1 - var(--e, 1)) * 100vh + .1vh),
+                #000 calc(100% - var(--x, 0) * 100vh - .1vh),
+                transparent 100%);
+            -webkit-mask-image: var(--feather);
+            mask-image: var(--feather);
+        }
+        .room-img { display: block; width: 100%; height: 100%; }
+        .spot { position: absolute; width: 0; height: 0; }
+        .spot i {
+            position: absolute;
+            left: -1.8vw;
+            top: -1.8vw;
+            width: 3.6vw;
+            height: 3.6vw;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .spot i::before,
+        .spot i::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            margin: -7px 0 0 -7px;
+            border-radius: 50%;
+            background: var(--lime);
+            box-shadow: 0 0 0 3px rgba(11, 12, 7, .6);
+        }
+        .spot i::after {
+            background: none;
+            box-shadow: none;
+            border: 2px solid var(--lime);
+            animation: ping 1.8s ease-out infinite;
+        }
+        @keyframes ping {
+            from { transform: scale(1); opacity: .9; }
+            to { transform: scale(3.4); opacity: 0; }
+        }
+        .spot span {
+            position: absolute;
+            left: 2.2vw;
+            top: -1.6vw;
+            white-space: nowrap;
+            padding: .25em .6em;
+            background: rgba(11, 12, 7, .82);
+            font-size: 2.2vw;
+            color: var(--cream);
+            rotate: var(--r);
+            clip-path: inset(-20% 100% -20% 0);
+            transition: clip-path .6s var(--ease);
+            pointer-events: none;
+        }
+        .spot:hover span { clip-path: inset(-20% -5% -20% 0); }
+        /* 靠右边的热点，注释往左边展开 */
+        .spot.left span { left: auto; right: 2.2vw; clip-path: inset(-20% 0 -20% 100%); }
+        .spot.left:hover span { clip-path: inset(-20% -5% -20% -10%); }
+        .spot:hover i::before { background: var(--cream); }
+        .room-hint {
+            position: absolute;
+            left: 3vw;
+            top: 4vh;
+            padding: .7em 1em;
+            background: rgba(11, 12, 7, .7);
+            font: 12px/1 var(--mono);
+            letter-spacing: .3em;
+            color: var(--lime);
+        }
+
+        /* =========== 03 循环：六步围成一个环，滚动时环转起来 =========== */
+        .loop-title {
+            position: absolute;
+            left: 14vw;
+            top: 32vh;
+            font-size: 1.5vw;
+            line-height: 1.3;
+        }
+        .loop-ring {
+            position: absolute;
+            left: 68vw;
+            top: 52vh;
+            width: 0;
+            height: 0;
+        }
+        .loop-track {
+            position: absolute;
+            left: -35.36vh;
+            top: -35.36vh;
+            width: 70.72vh;
+            height: 70.72vh;
+            overflow: visible;
+            transform: rotate(-90deg);
+        }
+        .loop-track circle { fill: none; }
+        .loop-track .base { stroke: rgba(239, 233, 207, .35); stroke-width: .6; stroke-dasharray: 2 3; }
+        .loop-track .prog {
+            stroke: var(--lime);
+            stroke-width: 1.2;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: calc(1000 - var(--k, 0) / 6 * 1000);
+        }
+        .loop-core {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .loop-n {
+            display: block;
+            font: 700 14.5vh/1 var(--sans);
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--lime);
+        }
+        .loop-core span {
+            font: 12px/1 var(--mono);
+            letter-spacing: .4em;
+            color: var(--muted);
+        }
+        .stamp {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 9.4vw;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: #060705;
+            font-size: 1.25vw;
+            line-height: 1.2;
+            opacity: .5;
+            --s: .78;
+            transform:
+                translate(-50%, -50%)
+                rotate(calc((var(--i) - var(--k, 0)) * 60deg))
+                translateY(-34vh)
+                rotate(calc((var(--k, 0) - var(--i)) * 60deg + (var(--i) - 2.5) * 3deg))
+                scale(var(--s));
+            transition: opacity .4s;
+            /* 邮票一样的齿边 */
+            -webkit-mask: radial-gradient(circle at 5px 5px, transparent 2.4px, #000 2.6px) -5px -5px / 10px 10px, linear-gradient(#000 0 0) 5px 5px / calc(100% - 10px) calc(100% - 10px) no-repeat;
+            mask: radial-gradient(circle at 5px 5px, transparent 2.4px, #000 2.6px) -5px -5px / 10px 10px, linear-gradient(#000 0 0) 5px 5px / calc(100% - 10px) calc(100% - 10px) no-repeat;
+        }
+        .stamp.cur { opacity: 1; --s: 1.3; }
+        .stamp b { font-weight: 400; margin-bottom: .4em; }
+        .stamp[style*="--i:2"] { color: var(--lime); }
+        .stamp[style*="--i:5"] { color: var(--pink); }
+        .loop-again {
+            position: absolute;
+            left: 14vw;
+            bottom: 36vh;
+            font-size: 1.5vw;
+            line-height: 1.3;
+            color: var(--lime);
+        }
+
+        /* =========== 04 物品：像散落在地上，悬停哪个，哪个才说话 =========== */
+        .items-head {
+            position: absolute;
+            left: 6vw;
+            top: 9vh;
+            z-index: 2;
+        }
+        .s-items h2 { font-size: 1.8vw; line-height: 1.35; }
+        .items-hint {
+            margin-top: 2vh;
+            font: 12px/1 var(--mono);
+            letter-spacing: .3em;
+            color: var(--lime);
+            transition: opacity .6s;
+        }
+        .s-items.touched .items-hint { opacity: 0; }
+
+        /* 背后的大空心字 */
+        .ghost {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 5vh;
+            margin: 0;
+            text-align: center;
+            font: 700 20vw/1 var(--sans);
+            letter-spacing: -.02em;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(223, 227, 79, .55);
+            opacity: 0;
+            transform: translateY(6vh) rotate(-4deg);
+            transition: opacity .5s var(--ease), transform .8s var(--ease);
+            pointer-events: none;
+        }
+        .s-items[data-hover="0"] .g0,
+        .s-items[data-hover="1"] .g1,
+        .s-items[data-hover="2"] .g2 { opacity: 1; transform: rotate(-4deg); }
+
+        .items { position: absolute; inset: 0; }
+        .item { position: absolute; }
+        .item.i0 { left: 7vw; top: 46vh; width: 29vw; --r: -11deg; --d: 0s; }
+        .item.i1 { left: 41vw; top: 16vh; width: 21vw; --r: 6deg; --d: -2s; }
+        .item.i2 { left: 67vw; top: 48vh; width: 24vw; --r: 17deg; --d: -4s; }
+
+        .item .lift {
+            transform: rotate(var(--r));
+            transition: transform .6s var(--ease), opacity .5s var(--ease), filter .5s var(--ease);
+        }
+        .item img {
+            display: block;
+            width: 100%;
+            cursor: pointer;
+            animation: drift 6s ease-in-out var(--d) infinite alternate;
+        }
+        @keyframes drift {
+            from { translate: 0 0; rotate: -1deg; }
+            to { translate: 0 -1.6vh; rotate: 1.5deg; }
+        }
+        .item:hover .lift { transform: rotate(calc(var(--r) * .3)) scale(1.1); }
+        /* 悬停一个，其他的退到暗处 */
+        .items:has(.item:hover) .item:not(:hover) .lift { opacity: .18; filter: blur(3px); }
+
+        /* 说明文字：悬停时像被写出来一样从左往右出现 */
+        .item p {
+            position: absolute;
+            width: max-content;
+            margin: 0;
+            font-size: 1.4vw;
+            line-height: 1.5;
+            clip-path: inset(-30% 100% -30% 0);
+            transition: clip-path .7s var(--ease);
+            pointer-events: none;
+        }
+        .item:hover p { clip-path: inset(-30% -10% -30% 0); }
+        .item.i0 p { left: 100%; top: 8%; transform: rotate(-6deg); }
+        .item.i1 p { left: 88%; top: 62%; transform: rotate(4deg); }
+        .item.i2 p { right: 40%; top: 92%; transform: rotate(-5deg); }
+        .item p b { display: block; font-weight: 400; color: var(--lime); font-size: 2.2vw; }
+        .item p span { color: var(--cream); }
+
+        /* =========== 05 恭喜 =========== */
+        .board {
+            position: absolute;
+            left: 2vw;
+            top: -6vh;
+            width: 96vw;
+            transform-origin: 50% 0;
+            transform: translateY(-120%) rotate(-4deg);
+            transition: transform 1s cubic-bezier(.3, 1.4, .5, 1);
+            cursor: grab;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        .board:active { cursor: grabbing; }
+        .s-congrats.go .board { transform: rotate(0deg); }
+        .congrats {
+            position: absolute;
+            left: 0;
+            right: 0;
+            text-align: center;
+            pointer-events: none;
+            top: 30vh;
+            font-size: 12vw;
+            line-height: 1;
+            font-weight: 700;
+            color: var(--lime);
+            letter-spacing: .02em;
+            transform: scale(1.6);
+            opacity: 0;
+            transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) .45s, opacity .3s .45s;
+        }
+        .s-congrats.go .congrats { transform: none; opacity: 1; }
+        .s-congrats .found {
+            position: absolute;
+            pointer-events: none;
+            left: 0;
+            right: 0;
+            text-align: center;
+            bottom: 12vh;
+            font-size: 2vw;
+        }
+
+        /* CONGRATS 砸下来那一下，整屏震一震 */
+        .s-congrats .stage.shake { animation: shake .45s cubic-bezier(.3, .6, .4, 1); }
+        @keyframes shake {
+            0% { transform: translate(0, 0); }
+            15% { transform: translate(-1.2vw, .8vh) rotate(-.6deg); }
+            30% { transform: translate(1vw, -.6vh) rotate(.5deg); }
+            50% { transform: translate(-.6vw, .4vh); }
+            70% { transform: translate(.3vw, -.2vh); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* =========== 06 药柜画面 =========== */
+        /* 进画时上缘羽化（--e），出画时下缘羽化（--x），停稳时没有羽化 */
+        .s-drugs {
+            --feather: linear-gradient(to bottom,
+                transparent 0,
+                #000 calc((1 - var(--e, 1)) * 100vh + .1vh),
+                #000 calc(100% - var(--x, 0) * 100vh - .1vh),
+                transparent 100%);
+            -webkit-mask-image: var(--feather);
+            mask-image: var(--feather);
+        }
+        /* 16:9 的舞台，按 cover 方式铺满屏幕，图层坐标都用百分比 */
+        .drug-stage {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100vw, 177.78vh);
+            height: max(56.25vw, 100vh);
+            transform: translate(-50%, -50%);
+        }
+        .drug-stage > img,
+        .drug-stage .pill {
+            position: absolute;
+            display: block;
+        }
+        .drug-stage .layer { inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .pill { pointer-events: none; transition: filter .25s var(--ease), transform .4s var(--ease); }
+        .pill.hl { transform: translateY(-.8%) scale(1.02); }
+        .pill.taken-any { }
+        .drug-hint {
+            position: absolute;
+            left: 50%;
+            bottom: 7vh;
+            transform: translateX(-50%);
+            font: 12px/1 var(--mono);
+            letter-spacing: .3em;
+            color: var(--muted);
+            z-index: 3;
+        }
+
+        /* 药效面板 */
+        .panel {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            gap: 4vw;
+            padding: 0 6vw;
+            pointer-events: none;
+            background: rgba(8, 9, 5, .72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .5s var(--ease), visibility 0s linear .5s;
+        }
+        .panel.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transition: opacity .5s var(--ease), visibility 0s;
+        }
+        .panel .txt-col { position: relative; }
+        .panel .kind {
+            font-size: 6.2vw;
+            line-height: .95;
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+        .panel ul {
+            list-style: none;
+            margin: 5vh 0 0;
+            padding: 0;
+            font-size: 1.6vw;
+            line-height: 1.7;
+        }
+        /* 列表下面只留一句引语 */
+        .panel .quote {
+            margin-top: 5vh;
+            font-size: 1.5vw;
+            line-height: 1.4;
+            color: var(--cream);
+        }
+        .panel video {
+            display: block;
+            width: min(42vw, 74vh);
+            aspect-ratio: 1;
+            object-fit: cover;
+            background: #000;
+            justify-self: center;
+        }
+        .panel .close {
+            position: absolute;
+            right: 3vw;
+            top: 3vh;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            font: 12px/1 var(--mono);
+            letter-spacing: .3em;
+            cursor: pointer;
+        }
+        .panel .close:hover { color: var(--lime); }
+        .panel[data-kind="stimulant"] .kind { color: var(--green); }
+        .panel[data-kind="sedative"] .kind { color: var(--pink); }
+        .panel[data-kind="hallucinogen"] .kind { color: var(--lilac); }
+
+        /* =========== 07 混着吃 =========== */
+        .mix-big {
+            position: absolute;
+            left: 3vw;
+            bottom: 2vh;
+            font: 700 30vw/1 var(--sans);
+            letter-spacing: -.03em;
+            color: transparent;
+            -webkit-text-stroke: 1.5px rgba(223, 227, 79, .45);
+            pointer-events: none;
+        }
+        .mix-big, .mix-big.in { transform: rotate(-7deg); }
+        .mix-title {
+            position: absolute;
+            left: 6vw;
+            top: 11vh;
+            font-size: 2.6vw;
+            line-height: 1.3;
+        }
+        .mix-video {
+            position: absolute;
+            left: 46vw;
+            top: 18vh;
+            width: 66vh;
+            aspect-ratio: 1;
+            object-fit: cover;
+            background: #000;
+            outline: 1px dashed rgba(239, 233, 207, .5);
+            outline-offset: 1.4vw;
+        }
+        .mix-video, .mix-video.in { transform: rotate(4deg); }
+        .mix-note {
+            position: absolute;
+            line-height: 1.3;
+        }
+        .mix-note.n1 { left: 30vw; top: 38vh; font-size: 1.6vw; }
+        .mix-note.n2 { right: 3vw; top: 15vh; font-size: 1.3vw; color: var(--muted); }
+        .mix-note.n3 { left: 24vw; top: 62vh; font-size: 2.4vw; color: var(--pink); }
+        .mix-note.n4 { right: 4vw; bottom: 10vh; font-size: 1.9vw; color: var(--lime); }
+        .mix-note.n1, .mix-note.n1.in { transform: rotate(-6deg); }
+        .mix-note.n2, .mix-note.n2.in { transform: rotate(12deg); }
+        .mix-note.n3, .mix-note.n3.in { transform: rotate(3deg); }
+        .mix-note.n4, .mix-note.n4.in { transform: rotate(-9deg); }
+
+        /* =========== 08 试玩与迭代 =========== */
+        .s-test h2 {
+            position: absolute;
+            left: 7vw;
+            top: 9vh;
+            font-size: 2.8vw;
+        }
+        .s-test .lead {
+            position: absolute;
+            left: 9vw;
+            top: 19vh;
+            font-size: 1.7vw;
+            line-height: 1.4;
+            color: var(--muted);
+        }
+        .legend {
+            position: absolute;
+            left: 7vw;
+            top: 33vh;
+            display: flex;
+            gap: 3vw;
+            font: 14px/1 var(--mono);
+            letter-spacing: .15em;
+        }
+        .legend span::before {
+            content: "";
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            margin-right: 10px;
+            background: currentColor;
+        }
+        .legend .v1 { color: var(--muted); }
+        .legend .v2 { color: var(--lime); }
+        .legend .old { color: var(--pink); }
+        .legend .old::before { height: 2px; width: 24px; vertical-align: middle; }
+        .chart {
+            position: absolute;
+            left: 7vw;
+            right: 7vw;
+            bottom: 12vh;
+            height: 46vh;
+            border-bottom: 1px solid var(--muted);
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+        }
+        .chart .oldmax {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: calc(100% / 1.4);
+            border-top: 2px solid var(--pink);
+            opacity: .8;
+        }
+        .chart .grp {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 2.4vw;
+        }
+        .chart .grp label {
+            position: absolute;
+            bottom: -5vh;
+            font-size: 1.2vw;
+        }
+        .bar {
+            position: relative;
+            width: 4px;
+            /* 进到这一章后自动长出来：.grow 由脚本加上，灰柱先长，绿柱稍后 */
+            height: calc(var(--v) / 140 * 100% * var(--g, 0));
+        }
+        .s-test.grow .bar { --g: 1; }
+        .bar {
+            transform-origin: 50% 100%;
+            transform: rotate(var(--tilt, 0deg));
+            transition: transform .6s cubic-bezier(.3, 1.5, .5, 1),
+                        height 1.4s cubic-bezier(.2, .8, .2, 1) var(--d, 0s);
+        }
+        .bar.v2 { --d: .7s; }
+        .bar span { transition: opacity .5s var(--d, 0s); }
+        .chart .grp:hover .bar { --tilt: 0deg; }
+        .chart .grp:hover .bar span { font-size: 18px; }
+        .chart .grp label { transform: rotate(var(--lt, 0deg)); }
+        .bar::before {
+            content: "";
+            position: absolute;
+            left: -14px;
+            right: -14px;
+            top: 0;
+            height: 4px;
+            background: inherit;
+        }
+        .bar span {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 10px);
+            transform: translateX(-50%);
+            font: 13px/1 var(--mono);
+            white-space: nowrap;
+        }
+        .bar.v1 { background: var(--muted); color: var(--muted); }
+        .bar.v2 { background: var(--lime); color: var(--lime); }
+        .bar.v2 span { font-weight: 700; }
+                .bar span { opacity: var(--g, 0); }
+
+        /* =========== 09 团队 + 下一步 =========== */
+        .team {
+            position: absolute;
+            inset: 0;
+        }
+
+        .team .one-team {
+            position: absolute;
+            left: 6vw;
+            top: 24vh;
+            font-size: 3.8vw;
+            transform: rotate(8deg);
+            transform-origin: 0 50%;
+        }
+        .team .one-drive {
+            position: absolute;
+            left: 18vw;
+            top: 70vh;
+            font-size: 3vw;
+            transform: rotate(-8deg);
+            transform-origin: 0 50%;
+        }
+        .team .who {
+            position: absolute;
+            font-size: 1.4vw;
+            color: var(--muted);
+            line-height: 1.3;
+        }
+        /* 三个职位：散开，像从右边模块环的中心朝不同方向放射出来（每行字都沿着指向环心的那条线） */
+        .team .who.w1 { left: 26vw; top: 9vh; transform: rotate(8deg); }
+        .team .who.w2 { left: 22vw; top: 50vh; transform: rotate(-2deg); }
+        .team .who.w3 { left: 30vw; top: 80vh; transform: rotate(-20deg); }
+        .modules {
+            position: absolute;
+            left: 64vw;
+            top: 52vh;
+            width: 0;
+            height: 0;
+        }
+        .modules img {
+            position: absolute;
+            width: 15vw;
+            left: -7.5vw;
+            top: -7.5vw;
+            transform: rotate(calc(var(--spin, 0deg) * 1.5));
+            pointer-events: none;
+        }
+        .modules span {
+            position: absolute;
+            left: 0;
+            top: 0;
+            white-space: nowrap;
+            font-size: 1.25vw;
+            padding: .3em .4em;
+            cursor: default;
+            transform: rotate(calc(var(--a) + var(--spin, 0deg))) translateX(16vw) rotate(calc(var(--a) * -1 - var(--spin, 0deg) + var(--t, 0deg)));
+            transition: opacity .3s, scale .3s var(--ease);
+        }
+        .team .who { cursor: default; transition: opacity .3s, color .3s, translate .9s var(--ease); }
+
+        /* 自动出场：标题 → 职位 → 棉签转进来 → 模块一个个绕着环冒出来 */
+        .team [data-step] { translate: -4vw 0; }
+        .team [data-step].in { translate: none; }
+        .team .one-team, .team .one-drive { transition: opacity .9s var(--ease), translate .9s var(--ease); }
+        .team [data-step]:not(.in) { transition-duration: .9s; }
+        .s-team:not(.shown) .modules img,
+        .s-team:not(.shown) .modules span { opacity: 0; }
+        .s-team.shown .modules img { animation: swabIn 1.2s var(--ease) 1.1s backwards; }
+        .s-team.shown .modules span { animation: modIn .6s var(--ease) backwards; animation-delay: calc(1.6s + var(--i, 0) * .09s); }
+        @keyframes swabIn { from { opacity: 0; scale: .4; rotate: -120deg; } }
+        @keyframes modIn { from { opacity: 0; translate: 0 1.2vh; } }
+        .team.hl .modules span { opacity: .2; }
+        .team.hl .modules span.on { opacity: 1; scale: 1.25; }
+        .team.hl .who { opacity: .25; }
+        .team.hl .who.on { opacity: 1; color: var(--lime); }
+
+        .next .ns {
+            position: absolute;
+            left: 8vw;
+            top: 40vh;
+            font-size: 2.4vw;
+            color: var(--pink);
+            transform: rotate(12deg);
+            letter-spacing: .14em;
+        }
+        .next .lowkey {
+            position: absolute;
+            left: 8vw;
+            top: 14vh;
+            font-size: 1.5vw;
+            color: var(--muted);
+            line-height: 1.3;
+            transform: rotate(-4deg);
+        }
+        .next .big1,
+        .next .big2 {
+            position: absolute;
+            font-weight: 700;
+            color: var(--lime);
+            line-height: .85;
+        }
+        /* 两半大字从两边滑进来（停住后自动播，.go 由脚本加上）；小字到时间再出现，边出现边解码 */
+        .s-next.go { --q: 1; }
+        .next .big1 { transition: transform 1.1s cubic-bezier(.2, .9, .2, 1); }
+        .next .big2 { transition: transform 1.1s cubic-bezier(.2, .9, .2, 1) .15s; }
+        .next .ns, .next .lowkey { opacity: 0; transition: opacity .25s; }
+        .s-next.go .ns { opacity: 1; transition-delay: 1s; }
+        .s-next.go .lowkey { opacity: 1; transition-delay: 1.5s; }
+        .next .big1 { right: 3vw; top: 4vh; font-size: 30vw; transform: translateX(calc((1 - var(--q, 0)) * 80vw)) rotate(-4deg); }
+        .next .big2 { left: .5vw; bottom: 6vh; font-size: 24vw; letter-spacing: -.055em; transform: translateX(calc((var(--q, 0) - 1) * 100vw)) rotate(6deg); }
+
+        /* =========== 10 昏迷 =========== */
+        .s-out .out-text {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4vh;
+            color: var(--muted);
+        }
+        .s-out .passed { font-size: 2.4vw; letter-spacing: .2em; }
+        .s-out .restart {
+            pointer-events: auto;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            font: 14px/1 var(--mono);
+            letter-spacing: .3em;
+            cursor: pointer;
+        }
+        .s-out .restart:hover { color: var(--lime); }
+        .s-out .thanks { margin-top: 6vh; font-size: 2vw; letter-spacing: .2em; }
+        /* 黑完以后：那句话像眼睛勉强睁开一样闪两下再亮，其余慢慢浮出来 */
+        .s-out .passed, .s-out .restart, .s-out .thanks { opacity: 0; }
+        .s-out.awake .passed { animation: eyes 2s ease-out .3s both; }
+        .s-out.awake .restart { opacity: 1; transition: opacity 1.2s var(--ease) 2.4s; }
+        .s-out.awake .thanks { opacity: 1; transition: opacity 1.4s var(--ease) 3.2s; }
+        /* 录像：背景一段全屏循环；中间左右两段（实拍 + 同步录屏），restart 正好落在两段中间的空隙里 */
+        .s-out .out-text { pointer-events: none; }
+        .s-out .passed, .s-out .thanks { transition: opacity .8s var(--ease); }
+        .s-out.vid .passed, .s-out.vid .thanks { opacity: 0 !important; animation: none; transition-delay: 0s; }
+        .s-out .play-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 1.2s var(--ease);
+        }
+        .s-out .play-pair {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10vw;
+            opacity: 0;
+            translate: 0 -2vh;
+            transition: opacity 1s var(--ease) .3s, translate 1s var(--ease) .3s;
+            pointer-events: none;
+            /* 和背景录像做图层混合（差值）：颜色互相反相，越乱越好。想换效果改这里：exclusion / screen / multiply / hard-light / overlay */
+            mix-blend-mode: exclusion;
+        }
+        .s-out .play-pair video {
+            /* 左右贴到网页边，中间留 10vw 空隙给 restart */
+            width: 45vw;
+            aspect-ratio: 16 / 9;
+            background: #000;
+        }
+        .s-out.vid .play-bg { opacity: 1; }
+        /* 进度条：和 08 柱状图同一套样式——4px 实线、T 形横杠、粗体等宽数字；左右留 3vw */
+        .s-out .play-bar {
+            position: absolute;
+            left: 22vw;
+            right: 22vw;
+            mix-blend-mode: exclusion;
+            /* 视频下沿（整体上移 5vh）再往下 10vh；长度只占中间 56vw */
+            top: calc(50% + 12.66vw - 5vh + 10vh);
+            z-index: 3;
+            height: 40px;
+            margin-top: -20px;
+            cursor: pointer;
+            touch-action: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s var(--ease) .6s;
+        }
+        .s-out.vid .play-bar { opacity: 1; pointer-events: auto; }
+        .play-bar .track {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 4px;
+            margin-top: -2px;
+            background: var(--muted);
+        }
+        .play-bar .fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: calc(var(--k, 0) * 100%);
+            background: var(--lime);
+        }
+        /* 当前位置：竖着的 T 形横杠，和柱子顶上的横杠一样 */
+        .play-bar .knob {
+            position: absolute;
+            top: 50%;
+            left: calc(var(--k, 0) * 100%);
+            width: 4px;
+            height: 32px;
+            margin: -16px 0 0 -2px;
+            background: var(--lime);
+            transition: scale .2s;
+        }
+        .play-bar:hover .knob, .play-bar.drag .knob { scale: 1 1.3; }
+        .play-bar .time {
+            position: absolute;
+            left: calc(var(--k, 0) * 100%);
+            bottom: calc(50% + 24px);
+            transform: translateX(-50%);
+            font: 700 13px/1 var(--mono);
+            color: var(--lime);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .play-bar .dur {
+            position: absolute;
+            right: 0;
+            top: calc(50% + 14px);
+            font: 12px/1 var(--mono);
+            letter-spacing: .2em;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .s-out.vid .restart { color: var(--cream); text-shadow: 0 0 1.2em #000, 0 0 .4em #000; }
+        .s-out.vid .restart:hover { color: var(--lime); }
+        .s-out.vid .play-pair { opacity: 1; translate: 0 -5vh; }
+        @keyframes eyes {
+            0% { opacity: 0; }
+            12% { opacity: .5; }
+            20% { opacity: 0; }
+            42% { opacity: .8; }
+            50% { opacity: .1; }
+            100% { opacity: 1; }
+        }
+
+        /* 浏览模式（滚动）下的提示 */
+        .scroll-hint {
+            position: absolute;
+            bottom: 4vh;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font: 12px/1 var(--mono);
+            letter-spacing: .3em;
+            color: var(--muted);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .flower { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="bg"></div>
+    <!-- 鼠标划过时飘出的药渣：不挡点击 -->
+    <canvas id="dust"></canvas>
+
+    <div id="cut"></div>
+    <div id="pager">01 / 11</div>
+    <button id="soundBtn" type="button">sound on</button>
+    <div id="hud"></div>
+
+    <main id="deck">
+
+        <!-- 01 醒来（停住：先只有一句话，往下滚花和标题出现） -->
+        <section class="sec pin s-wake" style="--h:200" data-time="15">
+            <div class="stage">
+                <p class="wake-first txt track">You wake up in an RV.</p>
+                <div class="wake-wrap">
+                    <img class="flower" data-at="0.18" src="../images_videos/game/rvbbit_hole/logo_flower.webp" alt="">
+                    <div class="wake-name" data-at="0.26">
+                        <h1 class="wake-title txt track">RVbbit Hole</h1>
+                    </div>
+                    <p class="wake-genre txt track" data-at="0.34">A narrative drug-simulation game</p>
+                </div>
+                <p class="scroll-hint">scroll</p>
+            </div>
+        </section>
+
+        <!-- 02 房间（停住：画面慢慢推近，标签一个个出现） -->
+        <section class="sec pin s-room" style="--h:200" data-time="25">
+            <div class="stage">
+                <div class="room-wrap">
+                    <img class="room-img" src="../images_videos/game/rvbbit_hole/rv_room.webp" alt="The RV, painted by hand">
+                    <!-- 房间里的热点：悬停才出现注释 -->
+                    <div class="spot" style="left:15%;top:38%;--r:-6deg" data-at="0.02"><i></i><span class="txt track">*Rich in color</span></div>
+                    <div class="spot" style="left:60%;top:46%;--r:4deg" data-at="0.02"><i></i><span class="txt track">*Highly stylized</span></div>
+                    <div class="spot left" style="left:89%;top:62%;--r:-6deg" data-at="0.02"><i></i><span class="txt track">*100% hand-painted</span></div>
+                </div>
+                <p class="room-hint" data-at="0.02">hover the dots</p>
+            </div>
+        </section>
+
+        <!-- 03 循环（停住：六张卡片随滚动依次出现，最后画回到开头） -->
+        <section class="sec pin s-loop" style="--h:260" data-time="30">
+            <div class="stage">
+                <h2 class="loop-title txt track" data-at="0">One room, one loop,<br>played again and again</h2>
+                <!-- 六步围成一个环，往下滚环就转，当前这一步转到最上面 -->
+                <div class="loop-ring">
+                    <svg class="loop-track" viewBox="-104 -104 208 208">
+                        <circle class="base" r="100" />
+                        <circle class="prog" r="100" pathLength="1000" />
+                    </svg>
+                    <div class="loop-core"><b class="loop-n">01</b><span>step</span></div>
+                    <div class="stamp txt track" style="--i:0"><b>01</b>Wake<br>up</div>
+                    <div class="stamp txt track" style="--i:1"><b>02</b>Explore<br>the RV</div>
+                    <div class="stamp txt track" style="--i:2"><b>03</b>Find the<br>cabinet</div>
+                    <div class="stamp txt track" style="--i:3"><b>04</b>Take<br>pills</div>
+                    <div class="stamp txt track" style="--i:4"><b>05</b>Explore<br>again,<br>altered</div>
+                    <div class="stamp txt track" style="--i:5"><b>06</b>Pass<br>out</div>
+                </div>
+                <p class="loop-again txt track" data-at="0.84">Restart,<br>and try a different mix</p>
+            </div>
+        </section>
+
+        <!-- 04 物品 -->
+        <section class="sec s-items" data-time="30">
+            <!-- 悬停某个物品时，背后浮出的大字 -->
+            <p class="ghost g0">BLOOD?</p>
+            <p class="ghost g1">READ.</p>
+            <p class="ghost g2">WHO?</p>
+            <div class="items-head" data-step="0">
+                <h2 class="txt track">Every object in the RV<br>holds part of the story</h2>
+                <p class="items-hint">hover the objects</p>
+            </div>
+            <div class="items">
+                <div class="item i0" data-i="0" data-step="1" data-delay="0.3">
+                    <div class="lift"><img class="outline-hover" src="../images_videos/game/rvbbit_hole/item_pillow.webp" alt="Bloodstained pillow"></div>
+                    <p class="txt track"><b>Bloodstained pillow</b><span class="fade">Blood? Why?</span></p>
+                </div>
+                <div class="item i1" data-i="1" data-step="1" data-delay="0.55">
+                    <div class="lift"><img class="outline-hover" src="../images_videos/game/rvbbit_hole/item_books.webp" alt="Row of books"></div>
+                    <p class="txt track"><b>Row of books</b><span class="fade">Read what is on the shelf.</span></p>
+                </div>
+                <div class="item i2" data-i="2" data-step="1" data-delay="0.8">
+                    <div class="lift"><img class="outline-hover" src="../images_videos/game/rvbbit_hole/item_phone.webp" alt="Phone"></div>
+                    <p class="txt track"><b>Phone</b><span class="fade">Messages keep coming in.<br>Who are those people?</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 05 恭喜（停住：木框掉下来，CONGRATS 砸出来） -->
+        <section class="sec pin s-congrats" style="--h:160" data-time="10">
+            <div class="stage">
+                <img class="board" draggable="false" src="../images_videos/game/rvbbit_hole/cabinet_frame.webp" alt="">
+                <h2 class="congrats">CONGRATS!</h2>
+                <p class="found txt track" data-at="0.3">You found the medicine cabinet.</p>
+            </div>
+        </section>
+
+        <!-- 06 药柜：点药 -->
+        <section class="sec s-drugs" data-time="120">
+            <div class="drug-stage" id="drugStage">
+                <img class="layer" src="../images_videos/game/rvbbit_hole/drugscreen_bottom.webp" alt="">
+                <img class="pill outline-hover" data-kind="hallucinogen" src="../images_videos/game/rvbbit_hole/pill_prismol.webp" alt="Prismol" style="left:11.39%;top:3.46%;width:46.2%">
+                <img class="pill outline-hover" data-kind="stimulant" src="../images_videos/game/rvbbit_hole/pill_acceltra.webp" alt="Acceltra" style="left:50.61%;top:46.34%;width:26.33%">
+                <img class="pill outline-hover" data-kind="sedative" src="../images_videos/game/rvbbit_hole/pill_lullex.webp" alt="Lullex" style="left:65.66%;top:29.73%;width:14%">
+                <img class="layer" src="../images_videos/game/rvbbit_hole/drugscreen_top.webp" alt="">
+            </div>
+            <p class="drug-hint">pick one</p>
+
+            <div class="panel" id="panel">
+                <div class="txt-col">
+                    <h2 class="kind" id="panelKind"></h2>
+                    <ul class="txt track" id="panelLines"></ul>
+                    <p class="quote txt track fade" id="panelQuote"></p>
+                </div>
+                <video id="panelVideo" muted playsinline preload="none"></video>
+                <button class="close" id="panelClose" type="button">close</button>
+            </div>
+        </section>
+
+        <!-- 07 混着吃 -->
+        <section class="sec s-mix" data-time="50">
+            <p class="mix-big" data-step="0">MIX</p>
+            <h2 class="mix-title txt track" data-step="0">Mix them.<br><span class="lime">Every run is different.</span></h2>
+            <video class="mix-video" id="mixVideo" data-step="0" muted playsinline loop preload="none"
+                src="../images_videos/game/rvbbit_hole/clip_mix.mp4"></video>
+            <p class="mix-note n1 txt track" data-step="1" data-delay="0.8">*Three kinds<br>of pills.</p>
+            <p class="mix-note n2 txt track" data-step="1" data-delay="1.2">*One shared count.</p>
+            <p class="mix-note n3 txt track" data-step="1" data-delay="1.6">*Overdose?<br>Pass out and<br>mix again.</p>
+            <p class="mix-note n4 txt track" data-step="1" data-delay="2.0">*Effects that<br>pile up.</p>
+        </section>
+
+        <!-- 08 试玩与迭代（停住：柱子随滚动长高，v02 越过红线） -->
+        <section class="sec pin s-test" style="--h:200" data-time="40">
+            <div class="stage">
+                <h2 class="txt track" data-at="0">Playtest &amp; Iteration</h2>
+                <p class="lead txt track" data-at="0.05">Playtesters barely felt the pills,<br>so each one now hits harder.</p>
+                <div class="legend" data-at="0.1"><span class="v1">v01</span><span class="v2">v02</span><span class="old">old maximum (100%)</span></div>
+                <div class="chart" id="chart">
+                    <i class="oldmax"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 09 团队 -->
+        <section class="sec s-team" data-time="15">
+            <div class="team">
+                <h2 class="one-team txt track" data-step="0">One Team</h2>
+                <h2 class="one-drive txt track" data-step="0" data-delay="0.3">One Drive</h2>
+                <p class="who w1 txt track" data-step="1" data-delay="0.6">Dogzone-<br>Artist/Designer</p>
+                <p class="who w2 txt track" data-step="1" data-delay="0.8">Zi-Programmer</p>
+                <p class="who w3 txt track" data-step="1" data-delay="1.0">Rowena-Producer</p>
+                <div class="modules" id="modules">
+                    <img src="../images_videos/game/rvbbit_hole/swabs_02.webp" alt="">
+                </div>
+            </div>
+        </section>
+
+        <!-- 10 下一步（停住：两半大字从两边滑进来拼成 CHARACTER） -->
+        <section class="sec pin s-next" style="--h:200" data-time="10">
+            <div class="stage next">
+                <p class="lowkey txt track" data-decode="1.5">And…lowkey more narrative<br>outside the RV</p>
+                <p class="ns txt" data-decode="1.0">NEXT STEPPP</p>
+                <p class="big1" data-decode="0.2">TER</p>
+                <p class="big2" data-decode="0.35">CHARAC</p>
+            </div>
+        </section>
+
+        <!-- 11 昏迷 -->
+        <section class="sec pin s-out" style="--h:300" data-time="15">
+            <div class="stage">
+                <!-- 继续往下滚：两句话淡出，restart 不动，后面出现游玩录像 -->
+                <video class="play-bg" muted loop playsinline preload="none" src="../images_videos/game/rvbbit_hole/playthrough_bg.mp4"></video>
+                <div class="play-pair">
+                    <video class="play-cam" id="playCam" loop playsinline preload="metadata" src="../images_videos/game/rvbbit_hole/playthrough_edited.mp4"></video>
+                    <video class="play-scr" id="playScr" muted loop playsinline preload="metadata" src="../images_videos/game/rvbbit_hole/playthrough_screen.mp4"></video>
+                </div>
+                <!-- 一根进度条同时控制左右两段录像 -->
+                <div class="play-bar" id="playBar">
+                    <div class="track"><i class="fill"></i><i class="knob"></i></div>
+                    <span class="time" id="playTime">00:00</span>
+                    <span class="dur" id="playDur">00:00</span>
+                </div>
+                <div class="out-text">
+                    <p class="passed txt">you passed out.</p>
+                    <button class="restart" id="restart" type="button">↻ restart</button>
+                    <p class="thanks txt">Thanks for taking the drugs.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js_scripts/rvbbit_hole.js"></script>
+</body>
+
+</html>

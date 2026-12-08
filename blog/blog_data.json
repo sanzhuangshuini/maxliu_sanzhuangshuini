@@ -622,5 +622,12 @@
     "date": "2026-11-22",
     "contentFile": "blog_contents/blog_082.html",
     "categories": ["all", "thesis"]
+  },
+  {
+    "title": "PDev-10-Never Been Easier-Final-Documentation",
+    "slug": "blog-083",
+    "date": "2026-12-08",
+    "contentFile": "blog_contents/blog_083.html",
+    "categories": ["all", "thesis"]
   }
 ]

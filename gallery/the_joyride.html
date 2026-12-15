@@ -297,7 +297,7 @@
             padding: 1.3vh 1.6vw;
             background: var(--night);
             color: var(--mint);
-            font-size: 1.9vw;
+            font-size: 1.5vw;
             line-height: 1.2;
             opacity: 0;
             transform: translateX(-2.5vw);
@@ -499,7 +499,7 @@
             display: flex;
             flex-direction: column;
             color: var(--mint);
-            padding: 8vh 4vw 9vh;
+            padding: 8vh 6vw 9vh;
         }
 
         /* 同一行：前一句靠左，"You feel it." 靠右，和下面照片+文字的左右边缘对齐 */
@@ -519,14 +519,17 @@
             flex: 1;
             min-height: 0;
             display: grid;
-            grid-template-columns: 58fr 36fr;
+            grid-template-columns: auto 1fr;
             gap: 4vw;
-            align-items: center;
+            align-items: stretch;
             align-content: center;
+            margin: 3.5vh 0;
         }
 
+        /* 照片按"屏幕高度减去标题、进度条和上下留白"算出宽度（照片宽高比 1224:900），不会再顶到进度条 */
         .photo {
             position: relative;
+            width: min(58vw, calc((100vh - 17vh - 14vh - 3.6vw - 50px) * 1.36));
         }
 
         .photo canvas {
@@ -551,13 +554,23 @@
             cursor: pointer;
         }
 
+        .pt.flip {
+            flex-direction: row-reverse;
+            transform: translateX(calc(-100% + 26px));
+        }
+
+        .pt.flip .lbl small {
+            left: auto;
+            right: 0;
+        }
+
         .pt .dot {
             flex: none;
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background: var(--red);
-            transition: transform .8s cubic-bezier(.34, 1.56, .64, 1);
+            background: var(--mint);
+            transition: transform .8s cubic-bezier(.34, 1.56, .64, 1), background-color .3s ease;
         }
 
         /* 悬浮出现的名称和说明：和声音按钮同一种毛玻璃（半透明深色 + 背景模糊，无边框）。
@@ -593,9 +606,21 @@
             letter-spacing: .04em;
         }
 
+        /* 悬浮：变成红色并略微放大 */
         .pt:hover .dot,
         .pt:focus-visible .dot {
+            background: var(--red);
             transform: scale(1.4);
+        }
+
+        /* 当前阶段用到的设备：放大；这时再悬浮会变红并再大一点 */
+        .pt.active .dot {
+            transform: scale(2);
+        }
+
+        .pt.active:hover .dot,
+        .pt.active:focus-visible .dot {
+            transform: scale(2.4);
         }
 
         .pt:hover .lbl,
@@ -631,8 +656,7 @@
 
         /* 右侧文字块：垂直居中，高度略矮于照片（92%），四句话在这个高度里均匀分布 */
         .notes-col {
-            align-self: center;
-            height: 92%;
+            align-self: stretch;
         }
 
         .notes {
@@ -643,8 +667,10 @@
             margin: 0;
             padding: 0;
             list-style: none;
-            font-size: 1.85vw;
+            font-size: 1.7vw;
             line-height: 1.32;
+            padding: .15em 0;
+            text-align: right;
         }
 
         .notes li {
@@ -827,6 +853,95 @@
             text-align: right;
         }
 
+        /* ---------- 剧透关卡 ---------- */
+        .gate-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--mint);
+        }
+
+        .gate-tag {
+            margin: 0 0 3vh;
+            font-family: var(--mono);
+            font-size: 28px;
+            letter-spacing: .12em;
+            color: var(--red);
+        }
+
+        .gate-title {
+            margin: 0 0 7vh;
+            font-size: 5vw;
+        }
+
+        .gate-choices {
+            display: flex;
+            gap: 1.5vw;
+        }
+
+        .gate-choices button {
+            padding: .9em 2em;
+            border: 1px solid var(--mint);
+            border-radius: 0;
+            background: transparent;
+            color: var(--mint);
+            font-family: var(--sans);
+            font-size: 1.1vw;
+            cursor: pointer;
+            transition: background-color .3s ease, color .3s ease;
+        }
+
+        .gate-choices button:hover,
+        .gate-choices button:focus-visible {
+            background: var(--mint);
+            color: var(--night);
+            outline: none;
+        }
+
+        /* ---------- documentation：视频和画廊 ---------- */
+        .docs {
+            position: relative;
+            z-index: 1;
+            padding: 14vh 4vw 0;
+            color: var(--mint);
+        }
+
+        .doc-video {
+            margin: 0 0 12vh;
+        }
+
+        .doc-video figcaption,
+        .doc-label {
+            margin: 0 0 2vh;
+            font-family: var(--mono);
+            font-size: 14px;
+            letter-spacing: .12em;
+            opacity: .6;
+        }
+
+        .doc-video video,
+        .doc-video .slot {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: rgba(195, 231, 212, .05);
+        }
+
+        .doc-video .slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed rgba(195, 231, 212, .35);
+            font-family: var(--mono);
+            font-size: 14px;
+        }
+
+        .docs .stills {
+            margin-bottom: 0;
+        }
+
         /* ---------- 片名定版 ---------- */
         .title-stage {
             display: flex;
@@ -980,35 +1095,77 @@
             <div class="big" id="nightBig">You can't get off.</div>        </div>
     </section>
 
-    <!-- 多感官 -->
-    <section id="s-system" class="pin" style="--h:420">
+    <!-- 剧透关卡：想看幕后的人自己点开 -->
+    <section id="s-gate" class="pin" style="--h:100">
+        <div class="stage gate-stage">
+            <p class="gate-tag">documentation</p>
+            <h2 class="gate-title big">Want to see<br>how the ride works?</h2>
+            <div class="gate-choices">
+                <button type="button" id="gateOpen" aria-controls="s-system" aria-expanded="false">show me</button>
+                <button type="button" id="gateSkip">no spoilers, please</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 剧透 documentation：两个视频 → 多感官 → 画廊（都在“show me”之后） -->
+    <section id="s-docs" class="docs" hidden>
+        <!-- 素材到位后：把占位框换成
+             <video controls preload="metadata" playsinline poster="….jpg" src="…runthrough.mp4"></video> -->
+        <figure class="doc-video">
+            <figcaption>full runthrough &middot; the headset view</figcaption>
+            <div class="slot">video coming soon</div>
+        </figure>
+
+        <figure class="doc-video">
+            <figcaption>playtest highlights</figcaption>
+            <div class="slot">video coming soon</div>
+        </figure>
+    </section>
+
+    <!-- 多感官（默认收起） -->
+    <section id="s-system" class="pin" style="--h:420" hidden>
         <div class="stage sys-stage">
-            <h2 class="sys-title big"><span>You don't just watch it.</span><span>You feel it.</span></h2>
+            <h2 class="sys-title big"><span>You don't just watch it.</span><span>You feel it.</span><span>You control it.</span></h2>
 
             <div class="sys-grid">
                 <div class="photo" id="photo">
                     <canvas id="setupCanvas"></canvas>
 
-                    <button class="pt c1" type="button" data-note="2" style="left:71%;top:65%">
+                    <button class="pt c5 flip" type="button" data-note="0" style="left:41%;top:19%">
+                        <i class="dot"></i>
+                        <span class="lbl"><span class="nm">VR HEADSET</span><small>The ride, seen from the seat.</small></span>
+                    </button>
+                    <button class="pt c6" type="button" data-note="1" style="left:45.5%;top:30.5%">
+                        <i class="dot"></i>
+                        <span class="lbl"><span class="nm">HEADPHONES</span><small>Spatial sound all the way.</small></span>
+                    </button>
+                    <button class="pt c1 flip" type="button" data-stages="2" data-note="4" style="left:82%;top:14.5%">
                         <i class="dot"></i>
                         <span class="lbl"><span class="nm">FRONT FAN</span><small>Full blast on the plunge.</small></span>
                     </button>
-                    <button class="pt c2" type="button" data-note="0" style="left:33.5%;top:75%">
+                    <button class="pt c2" type="button" data-note="2" style="left:48%;top:50%">
                         <i class="dot"></i>
                         <span class="lbl"><span class="nm">SUBPAC</span><small>Shakes with every low frequency.</small></span>
                     </button>
-                    <button class="pt c3" type="button" data-note="3" style="left:26%;top:62.5%">
+                    <button class="pt c3" type="button" data-stages="3" data-note="5" style="left:12%;top:54%">
                         <i class="dot"></i>
-                        <span class="lbl"><span class="nm">REAR FAN</span><small>Mid speed while you throttle.</small></span>
+                        <span class="lbl"><span class="nm">REAR FAN</span><small>Mid speed while you reverse.</small></span>
+                    </button>
+                    <button class="pt c4 flip" type="button" data-stages="3" data-note="6" style="left:77%;top:95%">
+                        <i class="dot"></i>
+                        <span class="lbl"><span class="nm">PEDAL</span><small>The reverse throttle. Press to back away.</small></span>
                     </button>
                 </div>
 
                 <div class="notes-col">
                     <ol class="notes" id="notes">
-                        <li>on the way up, the track hums through your back.</li>
-                        <li>at the top, everything holds still.</li>
-                        <li>on the way down, the wind hits you in the face.</li>
-                        <li>after that, it comes from behind.</li>
+                        <li data-stage="0 1 2 3">the headset puts you in the seat.</li>
+                        <li data-stage="0 1 2 3">the headphones surround you with sound.</li>
+                        <li data-stage="0 1 2 3">your back shakes with every bass.</li>
+                        <li data-stage="1">at the top, everything holds still.</li>
+                        <li data-stage="2">on the way down, wind hits your face.</li>
+                        <li data-stage="3">after that, it comes from behind.</li>
+                        <li data-stage="3">the pedal backs you away.</li>
                     </ol>
                 </div>
             </div>
@@ -1016,14 +1173,14 @@
             <div class="timeline">
                 <div class="line"><span class="mark" id="sysMark"></span></div>
                 <div class="names" id="sysNames">
-                    <span>CLIMB</span><span>PEAK</span><span>PLUNGE</span><span>MANUAL</span>
+                    <span>CLIMB</span><span>PEAK</span><span>PLUNGE</span><span>REVERSE</span>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 片尾 -->
-    <section id="s-end" class="end">
+    <section id="s-gallery" class="docs" hidden>
+        <p class="doc-label">gallery</p>
         <div class="stills">
             <figure class="still" style="margin:0">
                 <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_01.jpg" alt="Still from The Joyride">
@@ -1034,7 +1191,10 @@
                 <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_02.jpg"></canvas>
             </figure>
         </div>
+    </section>
 
+    <!-- 片尾 -->
+    <section id="s-end" class="end">
         <div class="credits">
             <p class="tag">credits</p>
             <p class="about">A multisensory VR experience.<br>A spin-off of the game Never Been Easier.</p>

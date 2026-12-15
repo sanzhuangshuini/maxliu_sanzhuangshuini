@@ -257,12 +257,18 @@
   /* ---- 多感官：滚到哪一句，照片上就"画"出对应的红色笔迹 ---- */
   var notes = $$('#notes li');
   var sysMark = $('#sysMark'), sysNames = $$('#sysNames span');
+  var dots = $$('.pt').map(function (pt) {
+    var st = pt.getAttribute('data-stages');
+    return { el: pt, stages: st ? st.split(' ').map(Number) : [] };
+  });
 
   function updateSystem(p) {
     var idx = Math.floor(clamp(p * 3.999, 0, 3.999));
-    for (var n = 0; n < notes.length; n++) notes[n].classList.toggle('on', n === idx);
+    for (var n = 0; n < notes.length; n++) notes[n].classList.toggle('on', notes[n].getAttribute('data-stage').split(' ').indexOf(String(idx)) !== -1);
     for (var m = 0; m < sysNames.length; m++) sysNames[m].classList.toggle('on', m === idx);
     sysMark.style.left = (p * 100).toFixed(1) + '%';
+    // 当前阶段用到的设备：红点放大（和鼠标悬浮同一个动画）
+    for (var d = 0; d < dots.length; d++) dots[d].el.classList.toggle('active', dots[d].stages.indexOf(idx) !== -1);
   }
 
   /* ================= 主循环 ================= */
@@ -291,7 +297,7 @@
 
     /* --- 当前处于哪一章 --- */
     var cur = 'hero';
-    var tops = { hero: rh.top, board: rb.top, climb: rc.top, drop: rd.top, night: rn.top, system: rs.top, end: re.top, title: rtl.top };
+    var tops = { hero: rh.top, board: rb.top, climb: rc.top, drop: rd.top, night: rn.top, system: S.system.hidden ? Infinity : rs.top, end: re.top, title: rtl.top };
     for (var oi = 0; oi < ORDER.length; oi++) { if (tops[ORDER[oi]] <= vh * 0.5) cur = ORDER[oi]; }
 
     /* --- 阶段（决定画面来源和视频动作） --- */
@@ -358,6 +364,7 @@
     else if (cur === 'title') tg = { rain: 0.15 };
     else if (cur === 'drop') tg = {};
     else tg = { rain: 0.45 };
+    if ($$('#s-docs video').some(function (v) { return !v.paused; })) tg = {};
     setTargets(tg);
     tickAudio();
 
@@ -423,13 +430,11 @@
 
   var statics = [];
   function setupStatics() {
-    loadImage(BASE + 'setup_02.jpg', function (im) {
+    loadImage(BASE + 'setup_00.jpg', function (im) {
       var c = $('#setupCanvas');
-      // 设备照片：更细的网点 + 更轻的抖动，看得清楚
-      // 取景：放大 1.25 倍，对准人和两台风扇，贴底裁掉上方空白和左边杂物
-      var crop = { zoom: 1.25, ax: 0.47, cx: 0.5, ay: 1, cy: 1 };
-      statics.push(function () { ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6, crop); });
-      ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6, crop);
+      // 设备照片：更细的网点 + 更轻的抖动，看得清楚；整张照片都要看见（风扇、踏板），不裁切
+      statics.push(function () { ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6); });
+      ditherStatic(c, im, 2, 1.2, 0.8, false, 0.6);
     });
     $$('.still canvas').forEach(function (c) {
       loadImage(c.getAttribute('data-src'), function (im) {
@@ -468,6 +473,21 @@
     }, { threshold: 0.15 });
     revealEls.forEach(function (el) { io.observe(el); });
   }
+
+  /* ---- 剧透关卡：默认收起感官介绍，点了才展开 ---- */
+  var gateOpen = $('#gateOpen'), gateSkip = $('#gateSkip');
+  function showDocs(open) {
+    S.system.hidden = !open;
+    $('#s-docs').hidden = !open;
+    $('#s-gallery').hidden = !open;
+    if (!open) $$('#s-docs video').forEach(function (v) { v.pause(); });
+    gateOpen.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // 收起时照片量不到宽度，展开后按实际宽度重画
+    if (open) statics.forEach(function (fn) { fn(); });
+    (open ? $('#s-docs') : S.end).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  }
+  gateOpen.addEventListener('click', function () { showDocs(true); });
+  gateSkip.addEventListener('click', function () { showDocs(false); });
 
   var rt = 0;
   window.addEventListener('resize', function () {

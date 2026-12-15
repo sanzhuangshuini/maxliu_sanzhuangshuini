@@ -11,7 +11,7 @@
   {
     "title": "Pcomp-02-Digital/Analog I/O",
     "slug": "blog-002",
-    "date": "2025-09-9",
+    "date": "2025-09-09",
     "contentFile": "blog_contents/blog_002.html",
     "imgPath": "images_videos/sample2.jpg",
     "categories": ["all", "introduction_to_physical_computing"],
@@ -210,14 +210,6 @@
     "status": "hidden"
   },
   {
-    "title": "Pcomp-09-Synchronous Serial Communications",
-    "slug": "blog-027",
-    "date": "2025-10-30",
-    "contentFile": "blog_contents/blog_027.html",
-    "categories": ["all", "introduction_to_physical_computing"],
-    "status": "hidden"
-  },
-  {
     "title": "ICM-08-Parts of a Whole",
     "slug": "blog-028",
     "date": "2025-10-27",
@@ -231,6 +223,14 @@
     "date": "2025-10-28",
     "contentFile": "blog_contents/blog_029.html",
     "categories": ["all", "hypercinema"],
+    "status": "hidden"
+  },
+  {
+    "title": "Pcomp-09-Synchronous Serial Communications",
+    "slug": "blog-027",
+    "date": "2025-10-30",
+    "contentFile": "blog_contents/blog_027.html",
+    "categories": ["all", "introduction_to_physical_computing"],
     "status": "hidden"
   },
   {
@@ -346,14 +346,6 @@
     "status": "hidden"
   },
   {
-    "title": "DSMMS-04-Final-Ideation",
-    "slug": "blog-044",
-    "date": "2026-02-19",
-    "contentFile": "blog_contents/blog_044.html",
-    "categories": ["all", "data_storytelling_for_memory_making_and_social"],
-    "status": "hidden"
-  },
-  {
     "title": "CD&NI-04-Watering Device-Water Pump Output & Enclosure",
     "slug": "blog-045",
     "date": "2026-02-10",
@@ -367,6 +359,14 @@
     "date": "2026-02-10",
     "contentFile": "blog_contents/blog_046.html",
     "categories": ["all", "project_development_studio"],
+    "status": "hidden"
+  },
+  {
+    "title": "DSMMS-04-Final-Ideation",
+    "slug": "blog-044",
+    "date": "2026-02-19",
+    "contentFile": "blog_contents/blog_044.html",
+    "categories": ["all", "data_storytelling_for_memory_making_and_social"],
     "status": "hidden"
   },
   {
@@ -526,6 +526,13 @@
     "categories": ["all", "alter_egos"]
   },
   {
+    "title": "AE-04-Video Collage",
+    "slug": "blog-071",
+    "date": "2026-09-27",
+    "contentFile": "blog_contents/blog_071.html",
+    "categories": ["all", "alter_egos"]
+  },
+  {
     "title": "PDev-04-Never Been Easier-Extremes",
     "slug": "blog-069",
     "date": "2026-09-29",
@@ -538,13 +545,6 @@
     "date": "2026-09-29",
     "contentFile": "blog_contents/blog_070.html",
     "categories": ["all", "thesis"]
-  },
-  {
-    "title": "AE-04-Video Collage",
-    "slug": "blog-071",
-    "date": "2026-09-27",
-    "contentFile": "blog_contents/blog_071.html",
-    "categories": ["all", "alter_egos"]
   },
   {
     "title": "MftA-03-Project Development",

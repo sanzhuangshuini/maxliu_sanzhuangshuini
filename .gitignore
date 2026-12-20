@@ -9,3 +9,6 @@ AGENTS.md
 images_videos/multimedia_storytelling/a_nightmare/Playthrough_*.mp4
 images_videos/multimedia_storytelling/a_nightmare/SW_*.wav
 images_videos/multimedia_storytelling/a_nightmare/Screenshot_*.png
+# 网页用的压缩版是小写 playthrough_*.mp4，必须入库（Windows 下忽略规则不分大小写，所以要显式放行）
+!images_videos/multimedia_storytelling/a_nightmare/playthrough_live.mp4
+!images_videos/multimedia_storytelling/a_nightmare/playthrough_game.mp4

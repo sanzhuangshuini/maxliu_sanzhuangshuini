@@ -667,6 +667,7 @@
             margin: 0;
             padding: 0;
             list-style: none;
+            font-family: var(--mono);
             font-size: 1.7vw;
             line-height: 1.32;
             padding: .15em 0;
@@ -785,6 +786,42 @@
 
         .credits .tag.reveal.in {
             opacity: .6;
+        }
+
+        /* documentation 各屏的入画：和开场字一样从模糊里浮现（由脚本加 rise / in，延迟写在元素上）。
+           关键帧只写起点，终点就是元素自己的样式，所以不会改掉它原本的透明度或位置 */
+        .rise:not(.in) {
+            opacity: 0;
+        }
+
+        .rise.in {
+            animation: riseIn 1.1s var(--ease) backwards;
+        }
+
+        .rise.rise-title.in {
+            animation-name: riseTitle;
+            animation-duration: 1.6s;
+        }
+
+        .rise.rise-hit.in {
+            animation-name: hitIn;
+            animation-duration: 2s;
+        }
+
+        @keyframes riseIn {
+            from {
+                opacity: 0;
+                filter: blur(8px);
+                transform: translateY(28px);
+            }
+        }
+
+        @keyframes riseTitle {
+            from {
+                opacity: 0;
+                filter: blur(14px);
+                transform: scale(1.08);
+            }
         }
 
         .credits .tag {
@@ -908,11 +945,6 @@
             color: var(--mint);
         }
 
-        .doc-video {
-            margin: 0 0 12vh;
-        }
-
-        .doc-video figcaption,
         .doc-label {
             margin: 0 0 2vh;
             font-family: var(--mono);
@@ -921,21 +953,195 @@
             opacity: .6;
         }
 
-        .doc-video video,
-        .doc-video .slot {
-            display: block;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            background: rgba(195, 231, 212, .05);
+        .doc-title {
+            margin: 0 0 3.5vh;
+            font-size: 4.6vw;
         }
 
-        .doc-video .slot {
+        /* playthrough 单独占一整屏：内容在屏幕里垂直居中。
+           z-index 45 高于胶片颗粒（40），所以视频不会被噪点盖住；声音按钮（50）仍在最上面 */
+        #s-docs {
+            z-index: 45;
+            min-height: 100vh;
+            box-sizing: border-box;
+            padding: 7vh 6vw 5vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            /* 放大时视频能用的最大高度：屏幕高度减去标题、说明、进度条和上下留白 */
+            --avail: calc(79.5vh - 4.6vw - 86px);
+        }
+
+        /* gallery 和视频一样放在胶片颗粒（40）之上，图片不被噪点盖住 */
+        #s-gallery {
+            z-index: 45;
+        }
+
+        /* 剧透内容在点 show me 之前一律不显示（#s-docs 的 display:flex 会盖掉 hidden，所以这里强制） */
+        section[hidden] {
+            display: none !important;
+        }
+
+        /* playthrough：两栏同时播放。默认等宽；点哪个视频就放大哪个（另一栏缩小，但仍在播放）；点空白处缩回等宽 */
+        .play-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5vw;
+            align-items: center;
+            width: 100%;
+            margin: 0 auto;
+            transition: grid-template-columns .8s cubic-bezier(.22, 1, .36, 1), width .8s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        /* 放大的那栏不超过屏幕高度（宽 = 可用高度 × 16/9），整体宽度跟着收一点 */
+        .play-pair.big-live,
+        .play-pair.big-game {
+            width: min(100%, calc(var(--avail) * 16 / 9 * 3.6 / 2.6 + 2.5vw));
+        }
+
+        .play-pair.big-live {
+            grid-template-columns: 2.6fr 1fr;
+        }
+
+        .play-pair.big-game {
+            grid-template-columns: 1fr 2.6fr;
+        }
+
+        .pp {
+            margin: 0;
+            min-width: 0;
+        }
+
+        .pp figcaption {
+            margin: 0 0 2vh;
+            font-family: var(--mono);
+            font-size: 14px;
+            letter-spacing: .12em;
+            opacity: .6;
+        }
+
+        .pp .frame {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background: rgba(195, 231, 212, .05);
+            cursor: zoom-in;
+        }
+
+        /* 已经放大的那个：再点没有反应；想缩回去，点空白处 */
+        .play-pair.big-live #ppLive .frame,
+        .play-pair.big-game #ppGame .frame {
+            cursor: default;
+        }
+
+        .pp video,
+        .pp .slot {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 没有素材（<video> 没写 src）时显示占位框；写了 src 就只显示视频 */
+        .pp video:not([src]) {
+            display: none;
+        }
+
+        .pp video[src]+.slot {
+            display: none;
+        }
+
+        .pp .slot {
             display: flex;
             align-items: center;
             justify-content: center;
             border: 1px dashed rgba(195, 231, 212, .35);
+            box-sizing: border-box;
             font-family: var(--mono);
             font-size: 14px;
+        }
+
+        /* 同一根进度条：和多感官页的时间轴同一种样子（细线 + 红色方块），左边是暂停键 */
+        .pp-bar {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.6vw;
+            margin-top: 4.5vh;
+        }
+
+        .pp-bar #ppToggle {
+            flex: none;
+            width: 22px;
+            height: 22px;
+            margin: -6px 0 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--mint);
+            cursor: pointer;
+            transition: color .2s ease;
+        }
+
+        .pp-bar #ppToggle svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            fill: currentColor;
+        }
+
+        /* 播放中显示「暂停」图标，暂停中显示「播放」图标 */
+        .pp-bar #ppToggle .i-play,
+        .pp-bar #ppToggle[aria-pressed="true"] .i-pause {
+            display: none;
+        }
+
+        .pp-bar #ppToggle[aria-pressed="true"] .i-play {
+            display: block;
+        }
+
+        .pp-bar #ppToggle:hover,
+        .pp-bar #ppToggle:focus-visible {
+            color: var(--red);
+            outline: none;
+        }
+
+        .pp-track {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+            touch-action: none;
+            padding: 0;
+        }
+
+        .pp-track .line {
+            position: relative;
+            height: 1px;
+            margin-top: 5px;
+            background: rgba(195, 231, 212, .45);
+        }
+
+        .pp-track .mark {
+            position: absolute;
+            top: -5px;
+            left: calc(var(--k, 0) * 100%);
+            width: 11px;
+            height: 11px;
+            background: var(--red);
+            transform: translateX(-50%);
+        }
+
+        .pp-track .times {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 14px;
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: .2em;
+            opacity: .6;
+        }
+
+        .pp-bar.off {
+            display: none;
         }
 
         .docs .stills {
@@ -1109,17 +1315,40 @@
 
     <!-- 剧透 documentation：两个视频 → 多感官 → 画廊（都在“show me”之后） -->
     <section id="s-docs" class="docs" hidden>
-        <!-- 素材到位后：把占位框换成
-             <video controls preload="metadata" playsinline poster="….jpg" src="…runthrough.mp4"></video> -->
-        <figure class="doc-video">
-            <figcaption>full runthrough &middot; the headset view</figcaption>
-            <div class="slot">video coming soon</div>
-        </figure>
+        <h2 class="doc-title big">Playthrough</h2>
 
-        <figure class="doc-video">
-            <figcaption>playtest highlights</figcaption>
-            <div class="slot">video coming soon</div>
-        </figure>
+        <!-- 左：真人（live-action），右：游戏画面（gameplay footage）。两个视频永远同时播放，
+             进度条是同一根，左边有 pause（两个一起停）；放大只是改布局，另一栏照常播放。
+             素材到位后：给对应的 <video> 加上 src="…mp4"（可再加 poster），占位框会自动消失，其余不用改。 -->
+        <div class="play-pair" id="playPair">
+            <figure class="pp" id="ppLive">
+                <figcaption>live-action</figcaption>
+                <div class="frame">
+                    <video id="vidLive" src="../images_videos/multimedia_storytelling/a_nightmare/playthrough_live.mp4" muted loop playsinline preload="metadata"></video>
+                    <div class="slot">video coming soon</div>
+                </div>
+            </figure>
+
+            <figure class="pp" id="ppGame">
+                <figcaption>gameplay footage</figcaption>
+                <div class="frame">
+                    <video id="vidGame" src="../images_videos/multimedia_storytelling/a_nightmare/playthrough_game.mp4" muted loop playsinline preload="metadata"></video>
+                    <div class="slot">video coming soon</div>
+                </div>
+            </figure>
+        </div>
+
+        <!-- 同一根进度条同时控制左右两段；pause 是两个一起停 -->
+        <div class="pp-bar" id="ppBar">
+            <button type="button" id="ppToggle" aria-pressed="false" aria-label="pause">
+                <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12"/><rect x="9.6" y="2" width="3.4" height="12"/></svg>
+                <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L14 8 L4 14 Z"/></svg>
+            </button>
+            <div class="pp-track" id="ppTrack" aria-label="playthrough progress">
+                <div class="line"><i class="mark"></i></div>
+                <div class="times"><span id="ppTime">00:00</span><span id="ppDur">00:00</span></div>
+            </div>
+        </div>
     </section>
 
     <!-- 多感官（默认收起） -->
@@ -1190,6 +1419,38 @@
                 <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_02.jpg" alt="Still from The Joyride">
                 <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_02.jpg"></canvas>
             </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_03.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_03.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_04.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_04.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_05.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_05.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_06.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_06.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_07.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_07.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_08.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_08.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_09.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_09.jpg"></canvas>
+            </figure>
+            <figure class="still" style="margin:0">
+                <img src="../images_videos/multimedia_storytelling/a_nightmare/shot_10.jpg" alt="Still from The Joyride">
+                <canvas data-src="../images_videos/multimedia_storytelling/a_nightmare/shot_10.jpg"></canvas>
+            </figure>
         </div>
     </section>
 
@@ -1223,7 +1484,7 @@
         </div>
     </section>
 
-    <script src="../js_scripts/a_nightmare.js"></script>
+    <script src="../js_scripts/a_nightmare.js?v=20261220"></script>
 </body>
 
 </html>

@@ -472,6 +472,33 @@
       });
     }, { threshold: 0.15 });
     revealEls.forEach(function (el) { io.observe(el); });
+    // 画廊两列：右边那张稍晚一点升起
+    $$('.stills .still').forEach(function (el, i) { el.style.transitionDelay = (i % 2 ? 0.15 : 0) + 's'; });
+
+    /* documentation 各屏（playthrough / 多感官 / 画廊）的入画：滚进视野时依次从模糊里浮现 */
+    var riseList = [
+      ['#s-docs .doc-title', 0, true], ['#ppLive', 0.2], ['#ppGame', 0.35], ['#ppBar', 0.55],
+      ['.sys-title span', 0, true, 0.8], ['#photo', 2.2], ['.notes-col', 2.4], ['#s-system .timeline', 2.6],
+      ['#s-gallery .doc-label', 0]
+    ];
+    var riseEls = [];
+    riseList.forEach(function (r) {
+      $$(r[0]).forEach(function (el, i) {
+        el.classList.add('rise');
+        if (r[2]) el.classList.add('rise-title');
+        el.style.animationDelay = (r[1] + i * (r[3] || 0)) + 's';
+        riseEls.push(el);
+      });
+    });
+    // 多感官标题：三句一句一句出来，最后一句像开场第三行那样「砸」下来
+    var sysSpans = $$('.sys-title span');
+    if (sysSpans.length) sysSpans[sysSpans.length - 1].classList.add('rise-hit');
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); }
+      });
+    }, { threshold: 0.2 });
+    riseEls.forEach(function (el) { rio.observe(el); });
   }
 
   /* ---- 剧透关卡：默认收起感官介绍，点了才展开 ---- */
@@ -488,6 +515,95 @@
   }
   gateOpen.addEventListener('click', function () { showDocs(true); });
   gateSkip.addEventListener('click', function () { showDocs(false); });
+
+  /* ---- playthrough：左 live-action、右 gameplay，永远同时播放，一根进度条 ---- */
+  (function () {
+    var pair = $('#playPair'), vLive = $('#vidLive'), vGame = $('#vidGame'), bar = $('#ppBar');
+    var tog = $('#ppToggle'), track = $('#ppTrack'), tm = $('#ppTime'), dur = $('#ppDur'), docs = $('#s-docs');
+    var vids = [vLive, vGame].filter(function (v) { return v.hasAttribute('src'); });
+    // 以有声音的 gameplay 为准（不改它的速度，声音不会变调）；没有它就用第一个
+    var lead = vGame.hasAttribute('src') ? vGame : vids[0];
+    var follow = vids.filter(function (v) { return v !== lead; });
+    // 没有任何素材：占位框已经显示，进度条藏起来
+    if (!lead) { bar.classList.add('off'); }
+
+    // 放大：点哪个视频就放大哪个（点另一个就换过去）；点空白处缩回两个一样大。只改布局，不碰播放
+    function setBig(side) {
+      pair.classList.remove('big-live', 'big-game');
+      if (side) pair.classList.add(side === 'live' ? 'big-live' : 'big-game');
+    }
+    $('#ppLive .frame').addEventListener('click', function () { setBig('live'); });
+    $('#ppGame .frame').addEventListener('click', function () { setBig('game'); });
+    docs.addEventListener('click', function (e) {
+      if (e.target.closest('.frame') || e.target.closest('#ppBar')) return;
+      setBig(null);
+    });
+
+    function mm(t) {
+      t = Math.max(0, Math.floor(t || 0));
+      return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2);
+    }
+    function paint() {
+      if (!lead) return;
+      var d = lead.duration || 0, t = lead.currentTime || 0;
+      bar.style.setProperty('--k', d ? Math.min(1, t / d).toFixed(4) : 0);
+      tm.textContent = mm(t);
+      dur.textContent = mm(d);
+    }
+    // 点/拖进度条：两个视频一起跳
+    function seek(e) {
+      if (!lead || !lead.duration) return;
+      var r = $('.line', track).getBoundingClientRect();
+      var t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * lead.duration;
+      vids.forEach(function (v) { v.currentTime = t; });
+      paint();
+    }
+    var drag = false;
+    track.addEventListener('pointerdown', function (e) { drag = true; try { track.setPointerCapture(e.pointerId); } catch (err) { } seek(e); });
+    track.addEventListener('pointermove', function (e) { if (drag) seek(e); });
+    track.addEventListener('pointerup', function () { drag = false; });
+    track.addEventListener('pointercancel', function () { drag = false; });
+
+    // 看得见就同时播，离开就同时停；用户按了 pause 就两个一起停着，直到再按 play
+    var inView = false, userPaused = false;
+    function playAll() {
+      if (userPaused) return;
+      vids.forEach(function (v) { var p = v.play(); if (p && p.catch) p.catch(function () { }); });
+    }
+    function pauseAll() { vids.forEach(function (v) { v.pause(); v.playbackRate = 1; }); }
+    function applySound() { vGame.muted = !soundOn;   /* 有声音的是右边的 gameplay；左边 live-action 是无声版 */ }
+    tog.addEventListener('click', function () {
+      userPaused = !userPaused;
+      tog.setAttribute('aria-pressed', userPaused ? 'true' : 'false');   // 图标由 CSS 按这个状态切换
+      tog.setAttribute('aria-label', userPaused ? 'play' : 'pause');
+      if (userPaused) pauseAll(); else if (inView) playAll();
+    });
+    if (lead && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        inView = es[0].isIntersecting && !docs.hidden;
+        if (inView) { applySound(); playAll(); } else pauseAll();
+      }, { threshold: 0.3 }).observe(docs);
+    }
+    soundBtn.addEventListener('click', applySound);
+    // 每 0.2 秒：刷新进度条；任何一个卡住就两个一起等，漂移超过 0.25 秒就以第一个为准拉齐
+    // 每 0.1 秒：刷新进度条；任何一个卡住就两个一起等；
+    // 对齐：差 0.03 秒以上就让跟随的那个稍微快/慢 5% 追上去（看不出来），差到 0.3 秒以上才直接跳
+    window.setInterval(function () {
+      if (!lead) return;
+      paint();
+      if (!inView || docs.hidden || userPaused) return;
+      var stuck = vids.some(function (v) { return v.readyState < 3; });
+      if (stuck) { vids.forEach(function (v) { if (v.readyState >= 3) v.pause(); }); return; }
+      vids.forEach(function (v) { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } });
+      follow.forEach(function (v) {
+        var d = lead.currentTime - v.currentTime;          // 正数 = 跟随的落后了
+        if (Math.abs(d) > .3) { v.currentTime = lead.currentTime; v.playbackRate = 1; }
+        else if (Math.abs(d) > .03) v.playbackRate = d > 0 ? 1.05 : .95;
+        else v.playbackRate = 1;
+      });
+    }, 100);
+    lead && lead.addEventListener('loadedmetadata', paint);
+  })();
 
   var rt = 0;
   window.addEventListener('resize', function () {

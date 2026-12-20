@@ -569,7 +569,7 @@
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background: var(--mint);
+            background: var(--red);
             transition: transform .8s cubic-bezier(.34, 1.56, .64, 1), background-color .3s ease;
         }
 
@@ -606,14 +606,14 @@
             letter-spacing: .04em;
         }
 
-        /* 悬浮：变成红色并略微放大 */
+        /* 悬浮：变成薄荷色并略微放大（默认红色，薄荷色在亮处和照片灰绿太接近） */
         .pt:hover .dot,
         .pt:focus-visible .dot {
-            background: var(--red);
+            background: var(--mint);
             transform: scale(1.4);
         }
 
-        /* 当前阶段用到的设备：放大；这时再悬浮会变红并再大一点 */
+        /* 当前阶段用到的设备：放大；这时再悬浮会变薄荷色并再大一点 */
         .pt.active .dot {
             transform: scale(2);
         }
